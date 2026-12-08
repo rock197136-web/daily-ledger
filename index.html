@@ -556,7 +556,7 @@ document.addEventListener('keydown',event=>{
     return;
   }
   if(event.key!=='Tab') return;
-  const controls=[...entryOverlay.querySelectorAll('button,input,select')].filter(control=>
+  const controls=[...entryOverlay.querySelectorAll('button,input,select,textarea')].filter(control=>
     !control.disabled && control.getClientRects().length);
   if (event.shiftKey && document.activeElement===controls[0]) {
     event.preventDefault();
