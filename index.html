@@ -143,7 +143,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.7 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.8 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
@@ -170,7 +170,7 @@
 </div></div>
         <div class="entry-grid">
           <div><label class="form-label" for="categoryInput">類別</label><div class="choice-field"><span id="categoryIcon" aria-hidden="true"></span><select class="form-input" id="categoryInput" required></select></div></div>
-          <div><label class="form-label" for="detailInput">細分類</label><select class="form-input" id="detailInput"></select></div>
+          <div><label class="form-label" for="detailInput">細分類</label><select class="form-input" id="detailInput" aria-describedby="detailHint"></select><div id="detailHint" class="subtle" style="margin-top:5px;line-height:1.35" aria-live="polite">依內容自動辨識，可手動選擇</div></div>
         </div>
         <label class="form-label" for="amountInput">金額</label><div class="amount-wrap"><span>NT$</span><input id="amountInput" type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0" required></div>
         <label class="form-label" for="noteInput">內容</label><input class="form-input" id="noteInput" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="例如：午餐、加油">
@@ -302,9 +302,42 @@ function fillSelect(select,items,current) {
   if (items.some(item=>item.name===current)) select.value=current;
 }
 let formCategories=[], formPayments=[];
+const smartRules={
+  expense:{
+    '餐飲':{'早餐':['早餐','早午餐','蛋餅','燒餅','豆漿'],'午餐':['午餐','中餐'],'晚餐':['晚餐','晚飯','宵夜'],'飲料':['飲料','咖啡','奶茶','果汁','手搖'],'點心':['點心','甜點','蛋糕']},
+    '交通':{'加油':['加油','汽油','柴油'],'停車':['停車'],'大眾運輸':['捷運','公車','火車','高鐵','台鐵'],'計程車':['計程車','小黃']},
+    '居家':{'日用品':['衛生紙','洗衣精','清潔用品'],'房租':['房租']},
+    '帳單':{'水電':['水費','電費','水電'],'電話網路':['電話費','手機費','網路費'],'信用卡':['信用卡']},
+    '醫療':{'看診':['看診','掛號','診所'],'藥品':['藥品','藥局','買藥']},
+    '娛樂':{'電影':['電影'],'遊戲':['遊戲']},
+    '購物':{'衣服':['衣服','衣褲','上衣','外套'],'生活用品':['生活用品']}
+  },
+  income:{'薪資':{'薪水':['薪水','薪資']},'獎金':{'獎金':['獎金','年終']},'退款':{'退款':['退款','退貨']}}
+};
+let detailManuallyChosen=false;
+function getSmartOptions() {
+  return smartRules[entryType]?.[$('#categoryInput').value] || {};
+}
+function suggestDetail() {
+  if(detailManuallyChosen) return;
+  const text=$('#noteInput').value.trim().toLocaleLowerCase();
+  const item=formCategories.find(value=>value.name===$('#categoryInput').value);
+  const matches=new Set();
+  if(text) {
+    for(const name of item?.children||[]) {
+      if(text.includes(name.toLocaleLowerCase())) matches.add(name);
+    }
+    for(const [name,keywords] of Object.entries(getSmartOptions())) {
+      if(keywords.some(word=>text.includes(word.toLocaleLowerCase()))) matches.add(name);
+    }
+  }
+  const detail=matches.size===1?[...matches][0]:'';
+  updateDetails(detail);
+  $('#detailHint').textContent=detail?'已依內容辨識：'+detail:(matches.size>1?'有多個可能，請自行選擇':'依內容自動辨識，可手動選擇');
+}
 function updateDetails(selected='') {
   const item=formCategories.find(item=>item.name===$('#categoryInput').value);
-  const children=[...new Set([...(item?.children||[]),...(selected?[selected]:[])])];
+  const children=[...new Set([...(item?.children||[]),...Object.keys(getSmartOptions()),...(selected?[selected]:[])])];
   fillSelect($('#detailInput'),[{name:''},...children.map(name=>({name}))],selected);
   $('#detailInput').options[0].textContent='不指定';
   $('#categoryIcon').innerHTML=iconMarkup(isLogo(item?.icon)?item.icon:'');
@@ -453,6 +486,7 @@ $('#miniYear').addEventListener('keydown',event=>{
 function openSheet(entry) {
   lastFocus=document.activeElement;
   editId=entry?.id||null;
+  detailManuallyChosen=Boolean(entry?.subcategory);
   clearTimeout(entrySaveTimer);
   entryChanged=false;
   setEntrySaveStatus(entry?'已儲存在手機':'輸入金額後自動儲存',entry?'saved':'idle');
@@ -463,6 +497,7 @@ function openSheet(entry) {
   setFormDate(entry?.date||(view==='calendar'?selectedDate:localDate()));
   showMiniCalendar(false);
   selectKind(entry?.type||'expense',entry?.category,entry?.subcategory);
+  $('#detailHint').textContent=detailManuallyChosen?'已保留原有細分類':'依內容自動辨識，可手動選擇';
   formPayments=options('payment');
   fillSelect($('#accountInput'),formPayments,entry?.account);
   updatePaymentIcon();
@@ -536,16 +571,21 @@ function flushEntrySave() {
 }
 $$('[data-type]').forEach(button=>button.onclick=()=>{
   if (button.dataset.type===entryType) return;
+  detailManuallyChosen=false;
   selectKind(button.dataset.type);
+  suggestDetail();
   scheduleEntrySave();
 });
-$('#categoryInput').onchange=()=>updateDetails();
+$('#categoryInput').onchange=()=>{ detailManuallyChosen=false; updateDetails(); suggestDetail(); };
+$('#detailInput').onchange=()=>{ detailManuallyChosen=true; $('#detailHint').textContent='已手動選擇細分類'; };
 $('#accountInput').onchange=updatePaymentIcon;
 entryForm.addEventListener('input',event=>{
   if (event.isComposing || event.target.tagName==='SELECT' || !entryFields.has(event.target.id)) return;
+  if(event.target.id==='noteInput') suggestDetail();
   scheduleEntrySave();
 });
 entryForm.addEventListener('compositionend',event=>{
+  if(event.target.id==='noteInput') suggestDetail();
   if (entryFields.has(event.target.id)) scheduleEntrySave();
 });
 entryForm.addEventListener('change',event=>{
