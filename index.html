@@ -102,6 +102,11 @@
     .expense-legend .legend-item:last-child{border-bottom:0}
     .expense-legend .legend-item span:nth-child(2){white-space:normal;overflow-wrap:anywhere}
     @media(max-width:360px){.pie-chart{width:min(60vw,190px)}.expense-legend .legend-item{grid-template-columns:9px minmax(0,1fr) auto;gap:7px;font-size:11px}}
+    .pie-chart{position:relative;isolation:isolate;box-shadow:inset 0 0 0 1px #ffffff38,0 10px 26px #0003}
+    .pie-label{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:800;line-height:1;color:#fff;background:#111c1dd9;border-radius:20px;padding:4px 6px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 5px #0003}
+    .pie-small-labels{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:-8px 0 16px}
+    .pie-small-label{display:inline-flex;gap:5px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:5px 8px;font-size:11px;color:var(--ink);overflow-wrap:anywhere}
+    .pie-small-label i{width:8px;height:8px;flex:none;border-radius:50%}
   </style>
 </head>
 <body>
@@ -143,7 +148,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.9 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.10 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
@@ -840,18 +845,38 @@ function renderExpenses() {
   let angle=0;
   const stops=[];
   const descriptions=[];
-  const rows=[...groups.entries()].sort((a,b)=>b[1]-a[1]).map(([name,value],index)=>{
-    const color='hsl('+Math.round((35+index*137.508)%360)+' 72% 62%)';
-    const end=angle+(value/total)*360;
-    stops.push(color+' '+angle.toFixed(2)+'deg '+end.toFixed(2)+'deg');
+  const labels=[];
+  const overflow=[];
+  const positions=[];
+  const palette=['#eab164','#53d4c4','#90b7ef','#ed8b84','#c4a3e5','#cddc80','#eea9c0','#7ec8e1','#d5bb8b','#8fc59c'];
+  const entries=[...groups.entries()].sort((a,b)=>b[1]-a[1]);
+  const rows=entries.map(([name,value],index)=>{
+    const color=palette[index%palette.length];
+    const begin=angle;
+    const end=begin+(value/total)*360;
+    stops.push(color+' '+begin.toFixed(3)+'deg '+end.toFixed(3)+'deg');
     angle=end;
     const percent=value/total*100;
-    descriptions.push(name+'，'+money(value/100)+' 元，'+percent.toFixed(1)+'%');
-    return '<div class="legend-item"><span class="dot" style="background:'+color+'"></span><span>'+safe(name)+'</span><b>NT$ '+money(value/100)+' · '+percent.toFixed(1)+'%</b></div>';
+    const percentage=(percent<0.1?'<0.1':percent.toFixed(1))+'%';
+    descriptions.push(name+'，'+money(value/100)+' 元，'+percentage);
+    const middle=(begin+end)/2*Math.PI/180-Math.PI;
+    const radius=entries.length===1?0:(percent<10?0.75:0.60);
+    const x=50+Math.cos(middle)*radius*50;
+    const y=50+Math.sin(middle)*radius*50;
+    const collides=positions.some(pos=>Math.abs(pos.x-x)<20 && Math.abs(pos.y-y)<12);
+    if(percent>=5 && !collides) {
+      positions.push({x,y});
+      labels.push('<span class="pie-label" style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%">'+percentage+'</span>');
+    } else {
+      overflow.push('<span class="pie-small-label"><i style="background:'+color+'"></i>'+safe(name)+' '+percentage+'</span>');
+    }
+    return '<div class="legend-item"><span class="dot" style="background:'+color+'"></span><span>'+safe(name)+'</span><b>NT$ '+money(value/100)+' · '+percentage+'</b></div>';
   });
   const period=annual?reportYear+' 年':'本月';
   const chart=total
-    ?'<div class="pie-chart" role="img" aria-label="'+safe(period+'支出類別圓餅圖。'+descriptions.join('；'))+'" style="background:conic-gradient(from -90deg, '+stops.join(', ')+')"></div><div class="expense-legend">'+rows.join('')+'</div>'
+    ?'<div class="pie-chart" role="img" aria-label="'+safe(period+'支出類別圓餅圖。'+descriptions.join('；'))+'" style="background:conic-gradient(from -90deg, '+stops.join(', ')+')">'+labels.join('')+'</div>'+
+      (overflow.length?'<div class="pie-small-labels" aria-label="較小的類別">'+overflow.join('')+'</div>':'')+
+      '<div class="expense-legend">'+rows.join('')+'</div>'
     :'<div class="empty"><div class="emoji">🥧</div><strong>這段期間還沒有支出</strong><span>新增支出後，這裡會顯示類別圓餅圖。</span></div>';
   $('#insightsContent').innerHTML='<div class="insight-card"><div class="subtle">'+period+'支出類別</div><div class="insight-number">NT$ '+money(total/100)+'</div>'+chart+'</div>';
 }
