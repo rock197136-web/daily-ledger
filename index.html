@@ -143,7 +143,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.6 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.7 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
@@ -172,8 +172,8 @@
           <div><label class="form-label" for="categoryInput">類別</label><div class="choice-field"><span id="categoryIcon" aria-hidden="true"></span><select class="form-input" id="categoryInput" required></select></div></div>
           <div><label class="form-label" for="detailInput">細分類</label><select class="form-input" id="detailInput"></select></div>
         </div>
-        <label class="form-label" for="noteInput">內容</label><input class="form-input" id="noteInput" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="例如：午餐、加油">
-        <label class="form-label" for="amountInput">金額</label><div class="amount-wrap"><span>NT$</span><input id="amountInput" type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" enterkeyhint="done" placeholder="0" required></div>
+        <label class="form-label" for="amountInput">金額</label><div class="amount-wrap"><span>NT$</span><input id="amountInput" type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0" required></div>
+        <label class="form-label" for="noteInput">內容</label><input class="form-input" id="noteInput" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="例如：午餐、加油">
         <label class="form-label" for="accountInput">付款別</label><div class="choice-field"><span id="paymentIcon" aria-hidden="true"></span><select class="form-input" id="accountInput" required></select></div>
       </div>
       <div class="form-actions entry-actions">
