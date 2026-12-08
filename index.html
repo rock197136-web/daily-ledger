@@ -107,7 +107,7 @@
     .pie-small-labels{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:-8px 0 16px}
     .pie-small-label{display:inline-flex;gap:5px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:5px 8px;font-size:11px;color:var(--ink);overflow-wrap:anywhere}
     .pie-small-label i{width:8px;height:8px;flex:none;border-radius:50%}
-  </style>
+    .entry-scroll textarea#noteInput{display:block;min-height:72px;line-height:1.5;resize:vertical;max-height:180px;overflow:auto}\n  </style>
 </head>
 <body>
 <main class="shell">
@@ -148,7 +148,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.10 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.11 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
@@ -178,7 +178,7 @@
           <div><label class="form-label" for="detailInput">細分類</label><select class="form-input" id="detailInput" aria-describedby="detailHint"></select><div id="detailHint" class="subtle" style="margin-top:5px;line-height:1.35" aria-live="polite">依內容自動辨識，可手動選擇</div></div>
         </div>
         <label class="form-label" for="amountInput">金額</label><div class="amount-wrap"><span>NT$</span><input id="amountInput" type="number" min="0.01" max="999999999" step="0.01" inputmode="decimal" enterkeyhint="next" placeholder="0" required></div>
-        <label class="form-label" for="noteInput">內容</label><input class="form-input" id="noteInput" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="例如：午餐、加油">
+        <label class="form-label" for="noteInput">內容</label><textarea class="form-input" id="noteInput" maxlength="80" rows="2" placeholder="例如：午餐、加油"></textarea>
         <label class="form-label" for="accountInput">付款別</label><div class="choice-field"><span id="paymentIcon" aria-hidden="true"></span><select class="form-input" id="accountInput" required></select></div>
       </div>
       <div class="form-actions entry-actions">
@@ -536,7 +536,7 @@ function syncEntryViewport() {
 }
 function keepEntryFieldVisible() {
   const field=document.activeElement;
-  if (!entryScroll.contains(field) || !field.matches('input:not([type=hidden]),select')) return;
+  if (!entryScroll.contains(field) || !field.matches('input:not([type=hidden]),select,textarea')) return;
   const range=entryScroll.getBoundingClientRect();
   const bounds=field.getBoundingClientRect();
   if (bounds.bottom>range.bottom-10) entryScroll.scrollTop+=bounds.bottom-range.bottom+10;
