@@ -37,7 +37,7 @@
     }
     .sheet {
       display:flex; flex-direction:column; min-height:0;
-      max-height:min(100%,760px); overflow:hidden; padding:0;
+      height:min(92%,900px); max-height:100%; overflow:hidden; padding:0;
       background:var(--surface); border-color:var(--line);
     }
     .sheet-head { flex:none; padding:8px 17px 8px 20px; border-bottom:1px solid var(--line); }
@@ -68,6 +68,7 @@
       flex:none; margin:0; padding:9px 20px calc(9px + env(safe-area-inset-bottom));
       background:var(--surface); border-top:1px solid var(--line);
     }
+    .overlay.keyboard-open .sheet { height:100%; }
     .overlay.keyboard-open .entry-actions { padding-bottom:9px; }
     .entry-actions .primary,.entry-actions .delete { min-height:48px; }
     #miniCalendar { padding:8px; }
@@ -142,7 +143,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.5 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.6 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
