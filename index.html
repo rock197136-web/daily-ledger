@@ -143,7 +143,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.8 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.9 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
@@ -304,36 +304,121 @@ function fillSelect(select,items,current) {
 let formCategories=[], formPayments=[];
 const smartRules={
   expense:{
-    '餐飲':{'早餐':['早餐','早午餐','蛋餅','燒餅','豆漿'],'午餐':['午餐','中餐'],'晚餐':['晚餐','晚飯','宵夜'],'飲料':['飲料','咖啡','奶茶','果汁','手搖'],'點心':['點心','甜點','蛋糕']},
-    '交通':{'加油':['加油','汽油','柴油'],'停車':['停車'],'大眾運輸':['捷運','公車','火車','高鐵','台鐵'],'計程車':['計程車','小黃']},
-    '居家':{'日用品':['衛生紙','洗衣精','清潔用品'],'房租':['房租']},
-    '帳單':{'水電':['水費','電費','水電'],'電話網路':['電話費','手機費','網路費'],'信用卡':['信用卡']},
-    '醫療':{'看診':['看診','掛號','診所'],'藥品':['藥品','藥局','買藥']},
-    '娛樂':{'電影':['電影'],'遊戲':['遊戲']},
-    '購物':{'衣服':['衣服','衣褲','上衣','外套'],'生活用品':['生活用品']}
+    '餐飲':{
+      '早餐':['早餐','早午餐','蛋餅','燒餅','飯糰','三明治','豆漿','油條','饅頭'],
+      '午餐':['午餐','中餐','午飯'],
+      '晚餐':['晚餐','晚飯','晚膳'],
+      '宵夜':['宵夜','消夜','夜宵'],
+      '飲料':['飲料','咖啡','拿鐵','美式咖啡','奶茶','紅茶','綠茶','果汁','手搖','珍珠奶茶','礦泉水','茶飲'],
+      '點心甜點':['點心','甜點','蛋糕','餅乾','麵包','冰淇淋','布丁','甜甜圈','小吃','零食','水果'],
+      '正餐':['便當','自助餐','鍋貼','水餃','牛肉麵','拉麵','炒飯','火鍋','燒肉','披薩','漢堡','炸雞','壽司','餐廳','聚餐','滷肉飯','雞肉飯']
+    },
+    '交通':{
+      '加油':['加油','汽油','柴油','油錢','中油','台塑加油'],
+      '充電':['充電費','電動車充電'],
+      '停車':['停車','停車費','停車場','停車月租'],
+      '大眾運輸':['捷運','公車','火車','高鐵','台鐵','客運','輕軌','悠遊卡搭車','一卡通搭車'],
+      '計程車':['計程車','小黃','uber車資','uber叫車','多元計程車'],
+      '通行費':['過路費','通行費','etc','國道收費'],
+      '車輛保養':['汽車保養','機車保養','汽車維修','機車維修','換機油','換輪胎','修車','洗車','驗車'],
+      '車輛費用':['牌照稅','燃料稅','駕照','車險','強制險','機車險','汽車險','交通罰單','停車罰單']
+    },
+    '居家':{
+      '房租':['房租','租金','租屋','租房'],
+      '日用品':['衛生紙','面紙','洗衣精','洗碗精','垃圾袋','清潔用品','牙膏','牙刷','沐浴乳','洗髮精','肥皂','洗手乳'],
+      '家電家具':['家電','家具','電風扇','冷氣','冰箱','洗衣機','床墊','沙發','桌椅'],
+      '房屋修繕':['水電維修','居家修繕','修水管','換燈泡','房屋維修'],
+      '物業管理':['管理費','清潔費','社區管理費'],
+      '食材雜貨':['買菜','食材','生鮮','超市採買','雞蛋','蔬菜','白米']
+    },
+    '帳單':{
+      '房租':['房租','租金','租屋費','房屋租金'],
+      '信用卡費':['信用卡費','信用卡帳單','繳信用卡','信用卡繳款','卡費'],
+      '交通費':['交通費','交通帳單','交通月票','通勤月票'],
+      '水費':['水費','自來水費','台水'],
+      '電費':['電費','台電'],
+      '瓦斯費':['瓦斯費','天然氣費','天然氣帳單'],
+      '電話費':['電話費','手機費','電信費','手機帳單','電信帳單'],
+      '網路費':['網路費','寬頻費','網路帳單','寬頻帳單'],
+      '管理費':['管理費','社區管理費'],
+      '保險費':['保險費','保費','保險帳單'],
+      '貸款':['房貸','車貸','信貸','貸款','借款還款'],
+      '稅費':['稅金','稅款','所得稅','房屋稅','地價稅','牌照稅','燃料稅'],
+      '訂閱費':['訂閱費','會員費','月費','netflix','spotify','youtube premium','icloud']
+    },
+    '醫療':{
+      '看診':['看診','掛號','門診','診所','醫院','急診','牙醫','眼科','皮膚科','復健'],
+      '藥品':['藥品','藥局','藥費','買藥','處方藥'],
+      '健檢':['健檢','健康檢查','體檢','疫苗'],
+      '保健品':['保健品','維他命','維生素','魚油','益生菌'],
+      '醫療用品':['醫療用品','口罩','ok繃','隱形眼鏡','人工淚液']
+    },
+    '購物':{
+      '衣服':['衣服','衣褲','上衣','外套','褲子','襯衫','t恤','洋裝','襪子','內衣'],
+      '鞋包配件':['鞋子','球鞋','皮鞋','背包','包包','皮帶','帽子','眼鏡','手錶'],
+      '生活用品':['生活用品','日用品','清潔用品'],
+      '電子產品':['手機','平板','筆電','耳機','充電器','螢幕','鍵盤','滑鼠','顯卡','電腦零件'],
+      '玩具收藏':['玩具','模型','公仔','戰鬥陀螺','陀螺','卡牌','收藏品'],
+      '美妝保養':['化妝品','保養品','防曬','乳液','面膜','香水'],
+      '禮物':['禮物','禮盒','送禮'],
+      '網購':['網購','購物網站','蝦皮','momo','網路購物'],
+      '書籍文具':['書籍','書本','文具','筆記本','雜誌']
+    },
+    '娛樂':{
+      '電影':['電影','影城','電影票'],
+      '遊戲':['遊戲','steam','ps5','switch','遊戲點數','遊戲片'],
+      '運動':['運動','健身房','健身','球場','游泳','羽球','籃球'],
+      '旅遊':['旅遊','旅行','飯店','住宿','旅館','民宿','機票'],
+      '活動門票':['門票','演唱會','展覽','活動票'],
+      '訂閱娛樂':['netflix','spotify','disney+','youtube premium','串流訂閱'],
+      '桌遊聚會':['桌遊','唱歌','ktv','卡拉ok','密室逃脫']
+    },
+    '其他':{
+      '禮金':['禮金','紅包','喜帖','包紅包','奠儀'],
+      '捐款':['捐款','捐贈','奉獻'],
+      '寵物':['寵物','貓飼料','狗飼料','獸醫','貓砂'],
+      '教育':['學費','課程','補習','教材','報名費'],
+      '手續費':['手續費','匯款費','轉帳費'],
+      '其他':['雜費','其他']
+    }
   },
-  income:{'薪資':{'薪水':['薪水','薪資']},'獎金':{'獎金':['獎金','年終']},'退款':{'退款':['退款','退貨']}}
+  income:{
+    '薪資':{'薪水':['薪水','薪資','月薪','工資','底薪'],'加班費':['加班費','加班津貼'],'津貼':['津貼','交通津貼','伙食津貼'],'兼職':['兼職','打工','時薪','工讀']},
+    '獎金':{'年終':['年終','年終獎金'],'績效獎金':['績效獎金','績效獎勵'],'獎金':['獎金','獎勵金','獎勵']},
+    '投資':{'股利':['股利','股息','配息'],'利息':['存款利息','利息收入','利息'],'投資收益':['投資收益','股票獲利','基金獲利']},
+    '退款':{'退貨退款':['退貨退款','退貨','退款'],'退費':['退費','取消退費'],'刷退':['刷退','信用卡刷退']},
+    '其他':{'禮金收入':['禮金','紅包','收紅包'],'補助':['補助','津貼補助'],'出售收入':['出售','二手出售','賣東西'],'其他收入':['其他收入','雜項收入']}
+  }
 };
 let detailManuallyChosen=false;
 function getSmartOptions() {
   return smartRules[entryType]?.[$('#categoryInput').value] || {};
 }
 function suggestDetail() {
-  if(detailManuallyChosen) return;
+  if (detailManuallyChosen) return;
   const text=$('#noteInput').value.trim().toLocaleLowerCase();
   const item=formCategories.find(value=>value.name===$('#categoryInput').value);
-  const matches=new Set();
-  if(text) {
-    for(const name of item?.children||[]) {
-      if(text.includes(name.toLocaleLowerCase())) matches.add(name);
+  const matches=[];
+  if (text) {
+    for (const name of item?.children||[]) {
+      const term=name.toLocaleLowerCase();
+      if (text.includes(term)) matches.push({name,term});
     }
-    for(const [name,keywords] of Object.entries(getSmartOptions())) {
-      if(keywords.some(word=>text.includes(word.toLocaleLowerCase()))) matches.add(name);
+    for (const [name,keywords] of Object.entries(getSmartOptions())) {
+      for (const word of keywords) {
+        const term=word.toLocaleLowerCase();
+        if (text.includes(term)) matches.push({name,term});
+      }
     }
   }
-  const detail=matches.size===1?[...matches][0]:'';
+  // Prefer a more specific keyword over another contained within it.
+  const distinct=matches.filter(match=>!matches.some(other=>
+    other.name!==match.name && other.term.length>match.term.length && other.term.includes(match.term)
+  ));
+  const names=new Set(distinct.map(match=>match.name));
+  const detail=names.size===1?[...names][0]:'';
   updateDetails(detail);
-  $('#detailHint').textContent=detail?'已依內容辨識：'+detail:(matches.size>1?'有多個可能，請自行選擇':'依內容自動辨識，可手動選擇');
+  $('#detailHint').textContent=detail?'已依內容辨識：'+detail:(names.size>1?'有多個可能，請自行選擇':'依內容自動辨識，可手動選擇');
 }
 function updateDetails(selected='') {
   const item=formCategories.find(item=>item.name===$('#categoryInput').value);
