@@ -95,6 +95,12 @@
     .entry-save-status[data-state="saved"] { color:var(--mint); }
     .entry-save-status[data-state="error"] { color:var(--red); }
     .entry-actions .entry-done { flex:none; min-width:76px; }
+    .pie-chart{width:min(64vw,220px);aspect-ratio:1;margin:20px auto 22px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff20,0 8px 24px #0004}
+    .expense-legend{display:grid;gap:2px;margin-top:10px}
+    .expense-legend .legend-item{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;margin:0;border-bottom:1px solid var(--line);font-size:12px}
+    .expense-legend .legend-item:last-child{border-bottom:0}
+    .expense-legend .legend-item span:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+    @media(max-width:360px){.pie-chart{width:min(60vw,190px)}.expense-legend .legend-item{grid-template-columns:9px minmax(0,1fr) auto;gap:7px;font-size:11px}}
   </style>
 </head>
 <body>
@@ -136,7 +142,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.4 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.5 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
@@ -698,33 +704,30 @@ function renderExpenses() {
     button.setAttribute('aria-pressed',String(active));
   });
   const groups=new Map();
-  const buckets=Array(annual?12:Math.ceil(calendarDate(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate()/7)).fill(0);
   let total=0;
-  for(const entry of data.entries) {
-    if(entry.type!=='expense'||!entry.date.startsWith(key+'-')) continue;
+  for (const entry of data.entries) {
+    if (entry.type!=='expense' || !entry.date.startsWith(key+'-')) continue;
     const cents=Math.round(entry.amount*100);
     total+=cents;
     groups.set(entry.category,(groups.get(entry.category)||0)+cents);
-    const index=annual?Number(entry.date.slice(5,7))-1:Math.floor((Number(entry.date.slice(8))-1)/7);
-    buckets[index]+=cents;
   }
-  let start=0;
+  let angle=0;
   const stops=[];
-  const rows=[...groups.entries()].sort((a,b)=>b[1]-a[1]).map(([name,value],i)=>{
-    const color=COLORS[i%COLORS.length],end=start+value/total*100;
-    stops.push(color+' '+start+'% '+end+'%');
-    start=end;
-    return '<div class="legend-item"><span class="dot" style="background:'+color+'"></span><span>'+safe(name)+'</span><b>NT$ '+money(value/100)+' · '+Math.round(value/total*100)+'%</b></div>';
+  const descriptions=[];
+  const rows=[...groups.entries()].sort((a,b)=>b[1]-a[1]).map(([name,value],index)=>{
+    const color='hsl('+Math.round((35+index*137.508)%360)+' 72% 62%)';
+    const end=angle+(value/total)*360;
+    stops.push(color+' '+angle.toFixed(2)+'deg '+end.toFixed(2)+'deg');
+    angle=end;
+    const percent=value/total*100;
+    descriptions.push(name+'，'+money(value/100)+' 元，'+percent.toFixed(1)+'%');
+    return '<div class="legend-item"><span class="dot" style="background:'+color+'"></span><span>'+safe(name)+'</span><b>NT$ '+money(value/100)+' · '+percent.toFixed(1)+'%</b></div>';
   });
-  const peak=Math.max(1,...buckets);
-  const lastDay=annual?0:calendarDate(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate();
-  const trend=buckets.map((value,i)=>{
-    const label=annual?(i+1)+' 月':(i*7+1)+'–'+Math.min((i+1)*7,lastDay)+' 日';
-    return '<div class="chart-row"><span>'+label+'</span><div class="track"><div class="track-fill" style="width:'+value/peak*100+'%"></div></div><b>NT$ '+money(value/100)+'</b></div>';
-  }).join('');
-  $('#insightsContent').innerHTML='<div class="insight-card"><div class="subtle">總支出</div><div class="insight-number">NT$ '+money(total/100)+'</div>'+
-    (total?'<div class="donut-row"><div class="donut" style="background:conic-gradient('+stops.join(',')+')" aria-hidden="true"><div class="donut-hole"><span>支出分類</span><b>'+groups.size+' 類</b></div></div></div><div class="expense-legend">'+rows.join('')+'</div>':'<p class="subtle">此期間沒有支出紀錄</p>')+
-    '</div><div class="insight-card"><div class="subtle">'+(annual?'每月支出':'每 7 天支出')+'</div><div class="expense-chart">'+trend+'</div></div>';
+  const period=annual?reportYear+' 年':'本月';
+  const chart=total
+    ?'<div class="pie-chart" role="img" aria-label="'+safe(period+'支出類別圓餅圖。'+descriptions.join('；'))+'" style="background:conic-gradient(from -90deg, '+stops.join(', ')+')"></div><div class="expense-legend">'+rows.join('')+'</div>'
+    :'<div class="empty"><div class="emoji">🥧</div><strong>這段期間還沒有支出</strong><span>新增支出後，這裡會顯示類別圓餅圖。</span></div>';
+  $('#insightsContent').innerHTML='<div class="insight-card"><div class="subtle">'+period+'支出類別</div><div class="insight-number">NT$ '+money(total/100)+'</div>'+chart+'</div>';
 }
 
 if ('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')) {
