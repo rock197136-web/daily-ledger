@@ -107,7 +107,39 @@
     .pie-small-labels{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:-8px 0 16px}
     .pie-small-label{display:inline-flex;gap:5px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:20px;padding:5px 8px;font-size:11px;color:var(--ink);overflow-wrap:anywhere}
     .pie-small-label i{width:8px;height:8px;flex:none;border-radius:50%}
-    .entry-scroll textarea#noteInput{display:block;min-height:72px;line-height:1.5;resize:vertical;max-height:180px;overflow:auto}\n  </style>
+    .entry-scroll textarea#noteInput{display:block;min-height:72px;line-height:1.5;resize:vertical;max-height:180px;overflow:auto}\n    /* Touch feedback for controls throughout the app. */
+    button, select, summary {
+      -webkit-tap-highlight-color:transparent;
+      touch-action:manipulation;
+    }
+    button:not(:disabled), summary {
+      transition:transform 120ms ease,filter 120ms ease,background-color 120ms ease,border-color 120ms ease,box-shadow 120ms ease;
+    }
+    button:not(:disabled):active, summary:active {
+      transform:scale(.97);
+      filter:brightness(1.18);
+    }
+    .primary:not(:disabled):active,.save-budget:not(:disabled):active,.nav .add:not(:disabled):active,
+    .segmented button.active:not(:disabled):active,.pill.active:not(:disabled):active {
+      filter:brightness(.88);
+    }
+    .transaction:not(:disabled):active {
+      transform:scale(.99);
+      background-color:#ffffff0d;
+    }
+    select:focus-visible,textarea:focus-visible,summary:focus-visible {
+      outline:2px solid var(--accent);
+      outline-offset:2px;
+    }
+    .entry-scroll .form-input:focus,.field:focus,.search:focus {
+      border-color:var(--accent);
+    }
+    .nav button:not(.add) { min-width:44px; }
+    .close { min-width:44px; min-height:44px; }
+    @media (prefers-reduced-motion:reduce) {
+      button:not(:disabled):active,summary:active { transform:none; }
+    }
+  </style>
 </head>
 <body>
 <main class="shell">
@@ -120,7 +152,7 @@
     <div class="monthbar"><div class="month-title" id="monthLabel"></div><div class="month-actions"><button id="prevMonth" class="icon-btn" aria-label="上個月">‹</button><button id="nextMonth" class="icon-btn" aria-label="下個月">›</button><button id="todayButton" class="icon-btn today-btn" aria-label="回到本月">今</button></div></div>
     <div class="summary"><div class="summary-label">本月結餘</div><div class="balance" id="balance"></div><div class="summary-foot"><div class="sum-col"><div class="sum-icon">↗</div><div><div class="sum-t">收入</div><div class="sum-v" id="incomeTotal"></div></div></div><div class="sum-col"><div class="sum-icon">↘</div><div><div class="sum-t">支出</div><div class="sum-v" id="expenseTotal"></div></div></div></div></div>
     <section class="block"><div class="block-head"><h2>月支出預算</h2><span class="subtle">每月目標</span></div><div class="budget-card" id="budgetCard"></div></section>
-    <section class="block"><div class="block-head"><h2>交易紀錄</h2><span id="recordCount" class="subtle"></span></div><div class="filter-row"><button class="pill active" data-filter="all">全部</button><button class="pill" data-filter="expense">支出</button><button class="pill" data-filter="income">收入</button></div><input id="searchInput" class="search" type="search" placeholder="搜尋分類、帳戶或備註" aria-label="搜尋當月紀錄"><div id="transactionList"></div></section>
+    <section class="block"><div class="block-head"><h2>交易紀錄</h2><span id="recordCount" class="subtle"></span></div><div class="filter-row"><button class="pill active" data-filter="all" aria-pressed="true">全部</button><button class="pill" data-filter="expense" aria-pressed="false">支出</button><button class="pill" data-filter="income" aria-pressed="false">收入</button></div><input id="searchInput" class="search" type="search" placeholder="搜尋分類、帳戶或備註" aria-label="搜尋當月紀錄"><div id="transactionList"></div></section>
   </section>
   <section id="calendar" class="pane" aria-label="日曆">
     <div class="eyebrow">按日期回顧</div><h1 class="section-title">記帳日曆</h1>
@@ -148,11 +180,11 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.11 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.12 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
-  <button data-view="home" class="active" aria-label="首頁"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/></svg>首頁</button>
+  <button data-view="home" class="active" aria-current="page" aria-label="首頁"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/></svg>首頁</button>
   <button data-view="calendar" aria-label="日曆"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2M8 17h2"/></svg>日曆</button>
   <button id="addButton" class="add" aria-label="新增記帳">＋</button>
   <button data-view="insights" aria-label="統計"><svg viewBox="0 0 24 24"><path d="M4 20V12m5 8V4m5 16v-9m5 9V7"/></svg>統計</button>
@@ -211,7 +243,7 @@ function entriesForMonth(){return data.entries.filter(e=>monthOf(e.date)===month
 function totals(entries){let income=0,expense=0;for(const e of entries){if(e.type==='income')income+=e.amount;else expense+=e.amount}return {income,expense}}
 function monthLabel(m){const p=m.split('-');return p[0]+' 年 '+Number(p[1])+' 月'}
 function shiftMonth(amount){const p=month.split('-').map(Number),d=calendarDate(p[0],p[1]-1+amount,1);if(d.getFullYear()<1||d.getFullYear()>9999)return;month=monthOf(localDate(d));if(monthOf(selectedDate)!==month)selectedDate=month+'-01';render()}
-function setView(next){view=next;$$('.pane').forEach(p=>p.classList.toggle('active',p.id===view));$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));render();window.scrollTo({top:0,behavior:'instant'})}
+function setView(next){view=next;$$('.pane').forEach(p=>p.classList.toggle('active',p.id===view));$('[data-view]').forEach(b=>{const active=b.dataset.view===view;b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});render();window.scrollTo({top:0,behavior:'instant'})}
 function entryIcon(e){return iconMarkup(data.catalog[e.type].find(item=>item.name===e.category)?.icon || '📌')}
 function entryRow(e){return '<button class="transaction '+e.type+'" data-entry="'+safe(e.id)+'"><span class="cat-icon">'+entryIcon(e)+'</span><span class="tx-main"><span class="tx-name">'+safe(e.category)+(e.subcategory?' / '+safe(e.subcategory):'')+'</span><span class="tx-detail">'+iconMarkup(data.catalog.payment.find(item=>item.name===e.account)?.icon||'')+' '+safe(e.account||'現金')+(e.note?' · '+safe(e.note):' · 點擊查看與修改')+'</span></span><span class="tx-amount">'+(e.type==='expense'?'−':'＋')+' '+money(e.amount)+'</span></button>'}
 function renderHome(all,summary){$('#monthLabel').textContent=monthLabel(month);$('#balance').innerHTML='<small>NT$</small>'+money(summary.income-summary.expense);$('#incomeTotal').textContent=money(summary.income);$('#expenseTotal').textContent=money(summary.expense);const left=data.budget-summary.expense;$('#budgetCard').innerHTML=data.budget>0?'<div class="budget-top"><div class="budget-main">NT$ '+money(summary.expense)+' <span>/ '+money(data.budget)+'</span></div><div class="budget-remaining">'+(left>=0?'還可使用':'已超出')+' NT$ '+money(Math.abs(left))+'</div></div><div class="track"><div class="track-fill '+(left<0?'over':'')+'" style="width:'+Math.min(100,summary.expense/data.budget*100)+'%"></div></div><div class="budget-note">已使用 '+Math.round(summary.expense/data.budget*100)+'% 的每月預算</div>':'<div class="budget-main">還沒有設定預算</div><div class="budget-note">到「設定」填入每月支出目標，這裡會顯示進度。</div>';
@@ -250,7 +282,7 @@ function download(name,content,mime){const blob=new Blob([content],{type:mime}),
 function moveToDate(date){selectedDate=date;month=monthOf(date);render()}
 $('#prevMonth').onclick=()=>shiftMonth(-1);$('#nextMonth').onclick=()=>shiftMonth(1);$('#calendarPrev').onclick=()=>shiftMonth(-1);$('#calendarNext').onclick=()=>shiftMonth(1);$('#insightsPrev').onclick=()=>shiftReport(-1);$('#insightsNext').onclick=()=>shiftReport(1);const goToday=()=>{selectedDate=localDate();month=monthOf(selectedDate);render()};$('#todayButton').onclick=goToday;$('#calendarToday').onclick=goToday;$('#insightsToday').onclick=()=>{reportYear=new Date().getFullYear();goToday()};
 $$('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));$('#addButton').onclick=()=>openSheet();$('#closeSheet').onclick=closeSheet;$('#overlay').onclick=e=>{if(e.target.id==='overlay')closeSheet()};
-$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$$('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render()});$('#searchInput').oninput=render;$('#transactionList').onclick=e=>{const el=e.target.closest('[data-entry]');if(el){const found=data.entries.find(x=>x.id===el.dataset.entry);if(found)openSheet(found)}};
+$$('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;$('[data-filter]').forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});render()});$('#searchInput').oninput=render;$('#transactionList').onclick=e=>{const el=e.target.closest('[data-entry]');if(el){const found=data.entries.find(x=>x.id===el.dataset.entry);if(found)openSheet(found)}};
 $('#calendarGrid').onclick=e=>{const el=e.target.closest('[data-date]');if(el&&validDate(el.dataset.date))moveToDate(el.dataset.date)};$('#selectedDayList').onclick=e=>{const el=e.target.closest('[data-entry]');if(el){const found=data.entries.find(x=>x.id===el.dataset.entry);if(found)openSheet(found)}};
 $('#deleteEntry').onclick=()=>{if(!editId)return;if(confirm('確定刪除這筆紀錄？此操作無法復原。')&&persist({...data,entries:data.entries.filter(x=>x.id!==editId)})){closeSheet({deleted:true});toast('已刪除紀錄')}};
 $('#saveBudget').onclick=()=>{const raw=$('#budgetInput').value.trim(),budget=raw===''?0:Number(raw);if(!Number.isFinite(budget)||budget<0||budget>999999999){toast('請輸入有效的預算');return}if(persist({...data,budget})){toast('預算已儲存')}};
