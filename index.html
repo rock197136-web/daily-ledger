@@ -190,6 +190,18 @@
       .quick-categories button { flex-direction:column; gap:1px; font-size:12px; }
       .quick-category-name { max-width:100%; }
     }
+    .pie-label{pointer-events:none}
+    .pie-chart.is-interactive{cursor:pointer}
+    .expense-legend .report-category{width:100%;min-height:44px;padding:8px 9px;border:1px solid transparent;border-bottom-color:var(--line);border-radius:10px;background:none;color:var(--ink);text-align:left}
+    .expense-legend .report-category[aria-expanded="true"]{border-color:var(--accent);background:var(--surface2)}
+    .report-metric{text-align:right;font-variant-numeric:tabular-nums}
+    .report-metric::after{content:" ›";color:var(--muted)}
+    .report-category[aria-expanded="true"] .report-metric::after{content:" ⌄"}
+    .report-hint{margin:0;text-align:center;font-size:12px;color:var(--muted)}
+    .report-details{margin:6px 0 12px;padding:9px 8px;border-left:2px solid var(--accent)}
+    .report-details .transaction{padding-inline:8px;gap:7px}
+    .report-details .cat-icon{display:none}
+    .report-details .tx-detail{overflow-wrap:anywhere}
   </style>
 </head>
 <body>
@@ -231,7 +243,7 @@
 <div class="form-actions"><button class="pill" type="button" id="catalogReset">清空表單</button><button class="primary" type="submit">儲存項目</button></div>
 </form></details><div class="setting-label">資料備份</div><button id="exportJSON" class="action"><span>匯出完整備份 <small>JSON，可匯入還原</small></span><span>↗</span></button><button id="exportCSV" class="action"><span>匯出明細 <small>CSV，可用試算表開啟</small></span><span>↗</span></button><button id="importJSON" class="action"><span>從備份還原 <small>匯入 JSON，合併相同紀錄</small></span><span>↙</span></button><input id="fileInput" type="file" accept=".json,application/json" hidden>
     <p class="setting-note">收支資料只儲存在目前手機的這個瀏覽器。沒有登入、雲端同步或多人共享。換手機或清除瀏覽器資料前，請先匯出備份。</p>
-    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.14 · 新臺幣</p>
+    <div class="setting-label">管理</div><button id="clearData" class="action danger">刪除所有記帳資料 <span>→</span></button><p class="setting-note">日常記帳 · 離線手機版 1.15 · 新臺幣</p>
   </section>
 </main>
 <nav class="nav" aria-label="主要導覽">
@@ -314,15 +326,16 @@ function render(){
   if(view==='insights') renderExpenses();
   if(view==='settings') renderCatalog();
 }
-function closeSheet({deleted=false}={}) {
-  if (!deleted && !flushEntrySave()) return;
+function closeSheet({deleted=false,validate=false}={}) {
+  if (!deleted && !flushEntrySave({validate})) return;
   clearTimeout(entrySaveTimer);
   const saved=entryChanged && !deleted ? data.entries.find(entry=>entry.id===editId) : null;
   entryOverlay.classList.remove('open','keyboard-open');
   document.body.style.overflow=previousBodyOverflow;
   setBackgroundInert(false);
-  const focusTarget=lastFocus?.isConnected?lastFocus:$('#addButton');
-  if (saved) {
+  const reportButton=view==='insights'?[...reportContent.querySelectorAll('[data-report-category]')].find(button=>button.dataset.reportCategory===reportSelection):null;
+  const focusTarget=lastFocus?.isConnected?lastFocus:(reportButton||$('#addButton'));
+  if (saved && view!=='insights') {
     const previousMonth=month;
     selectedDate=saved.date;
     month=monthOf(saved.date);
@@ -729,7 +742,7 @@ function scheduleEntrySave() {
   setEntrySaveStatus('準備儲存…');
   entrySaveTimer=setTimeout(flushEntrySave,500);
 }
-function flushEntrySave() {
+function flushEntrySave({validate=false}={}) {
   clearTimeout(entrySaveTimer);
   if (!entryOverlay.classList.contains('open')) return true;
   const old=data.entries.find(entry=>entry.id===editId);
@@ -744,6 +757,11 @@ function flushEntrySave() {
     note:$('#noteInput').value.trim()
   };
   if (!amount.value || !amount.validity.valid || !fields.account || !fields.category || !validDate(fields.date)) {
+    if (validate) {
+      setEntrySaveStatus(old?'請輸入有效金額，原紀錄未變更':'請輸入有效金額','error');
+      if (!amount.validity.valid) amount.reportValidity();
+      return false;
+    }
     setEntrySaveStatus(old?'金額無效，保留上次紀錄':'輸入有效金額後自動儲存');
     return true;
   }
@@ -810,9 +828,9 @@ entryForm.addEventListener('change',event=>{
 });
 entryForm.addEventListener('submit',event=>{
   event.preventDefault();
-  if (flushEntrySave() && event.target.contains(document.activeElement)) document.activeElement.blur();
+  if (flushEntrySave({validate:true}) && event.target.contains(document.activeElement)) document.activeElement.blur();
 });
-$('#entryDone').onclick=()=>closeSheet();
+$('#entryDone').onclick=()=>closeSheet({validate:true});
 document.addEventListener('visibilitychange',()=>{
   if (document.visibilityState==='hidden') flushEntrySave();
 });
@@ -939,6 +957,36 @@ $('#catalogForm').onsubmit=event=>{
 };
 
 let reportPeriod='month',reportYear=Number(month.slice(0,4));
+let reportSelection=null,reportScope='',reportSlices=[];
+const reportContent=$('#insightsContent');
+reportContent.onclick=event=>{
+  const row=event.target.closest('[data-entry]');
+  if(row){
+    const entry=data.entries.find(item=>item.id===row.dataset.entry);
+    if(entry)openSheet(entry);
+    return;
+  }
+  const button=event.target.closest('[data-report-category]');
+  if(button){
+    toggleReportCategory(button.dataset.reportCategory,{focus:true});
+    return;
+  }
+  const pie=event.target.closest('.pie-chart');
+  if(!pie)return;
+  const rect=pie.getBoundingClientRect();
+  const x=event.clientX-rect.left-rect.width/2,y=event.clientY-rect.top-rect.height/2;
+  if(Math.hypot(x,y)>rect.width/2)return;
+  const degrees=(Math.atan2(y,x)*180/Math.PI+180)%360;
+  const slice=reportSlices.find(item=>degrees<item.end)||reportSlices.at(-1);
+  if(slice)toggleReportCategory(slice.name,{reveal:true});
+};
+function toggleReportCategory(name,{focus=false,reveal=false}={}){
+  reportSelection=reportSelection===name?null:name;
+  renderExpenses();
+  const button=[...reportContent.querySelectorAll('[data-report-category]')].find(item=>item.dataset.reportCategory===name);
+  if(focus)button?.focus({preventScroll:true});
+  if(reveal&&reportSelection!==null)button?.scrollIntoView({block:'nearest'});
+}
 $$('[data-period]').forEach(button=>button.onclick=()=>{
   reportPeriod=button.dataset.period;
   if(reportPeriod==='year') reportYear=Number(month.slice(0,4));
@@ -952,6 +1000,7 @@ function shiftReport(delta) {
 function renderExpenses() {
   const annual=reportPeriod==='year';
   const key=annual?String(reportYear).padStart(4,'0'):month;
+  if(reportScope!==key){reportScope=key;reportSelection=null}
   $('#insightsMonthLabel').textContent=annual?reportYear+' 年':monthLabel(month);
   $('#insightsPrev').setAttribute('aria-label',annual?'上一年':'上個月');
   $('#insightsNext').setAttribute('aria-label',annual?'下一年':'下個月');
@@ -967,7 +1016,10 @@ function renderExpenses() {
     if (entry.type!=='expense' || !entry.date.startsWith(key+'-')) continue;
     const cents=Math.round(entry.amount*100);
     total+=cents;
-    groups.set(entry.category,(groups.get(entry.category)||0)+cents);
+    if(!groups.has(entry.category))groups.set(entry.category,{cents:0,rows:[]});
+    const group=groups.get(entry.category);
+    group.cents+=cents;
+    group.rows.push(entry);
   }
   let angle=0;
   const stops=[];
@@ -976,13 +1028,17 @@ function renderExpenses() {
   const overflow=[];
   const positions=[];
   const palette=['#eab164','#53d4c4','#90b7ef','#ed8b84','#c4a3e5','#cddc80','#eea9c0','#7ec8e1','#d5bb8b','#8fc59c'];
-  const entries=[...groups.entries()].sort((a,b)=>b[1]-a[1]);
-  const rows=entries.map(([name,value],index)=>{
+  if(!groups.has(reportSelection))reportSelection=null;
+  reportSlices=[];
+  const entries=[...groups.entries()].sort((a,b)=>b[1].cents-a[1].cents);
+  const rows=entries.map(([name,group],index)=>{
+    const value=group.cents;
     const color=palette[index%palette.length];
     const begin=angle;
     const end=begin+(value/total)*360;
     stops.push(color+' '+begin.toFixed(3)+'deg '+end.toFixed(3)+'deg');
     angle=end;
+    reportSlices.push({end,name});
     const percent=value/total*100;
     const percentage=(percent<0.1?'<0.1':percent.toFixed(1))+'%';
     descriptions.push(name+'，'+money(value/100)+' 元，'+percentage);
@@ -997,13 +1053,25 @@ function renderExpenses() {
     } else {
       overflow.push('<span class="pie-small-label"><i style="background:'+color+'"></i>'+safe(name)+' '+percentage+'</span>');
     }
-    return '<div class="legend-item"><span class="dot" style="background:'+color+'"></span><span>'+safe(name)+'</span><b>NT$ '+money(value/100)+' · '+percentage+'</b></div>';
+    const active=reportSelection===name;
+    const panel='report-details-'+index;
+    let detail='';
+    if(active){
+      const rows=group.rows.sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt).localeCompare(String(a.createdAt)));
+      let date='',items='';
+      for(const entry of rows){
+        if(entry.date!==date){date=entry.date;items+='<div class="day-heading">'+safe(date.replaceAll('-','/'))+'</div>'}
+        items+=entryRow(entry);
+      }
+      detail='<div id="'+panel+'" class="report-details" role="region" aria-label="'+safe(name)+'交易明細"><span class="subtle">'+rows.length+' 筆支出</span>'+items+'</div>';
+    }
+    return '<div><button type="button" class="legend-item report-category" data-report-category="'+safe(name)+'" aria-expanded="'+active+'"'+(active?' aria-controls="'+panel+'"':'')+'><span class="dot" style="background:'+color+'"></span><span>'+safe(name)+'</span><b class="report-metric">NT$ '+money(value/100)+' · '+percentage+'</b></button>'+detail+'</div>';
   });
-  const period=annual?reportYear+' 年':'本月';
+  const period=annual?reportYear+' 年':monthLabel(month);
   const chart=total
-    ?'<div class="pie-chart" role="img" aria-label="'+safe(period+'支出類別圓餅圖。'+descriptions.join('；'))+'" style="background:conic-gradient(from -90deg, '+stops.join(', ')+')">'+labels.join('')+'</div>'+
+    ?'<div class="pie-chart is-interactive" role="img" aria-label="'+safe(period+'支出類別圓餅圖。'+descriptions.join('；'))+'" style="background:conic-gradient(from -90deg, '+stops.join(', ')+')">'+labels.join('')+'</div>'+
       (overflow.length?'<div class="pie-small-labels" aria-label="較小的類別">'+overflow.join('')+'</div>':'')+
-      '<div class="expense-legend">'+rows.join('')+'</div>'
+      '<p class="report-hint">點圓餅圖或下方分類查看明細</p><div class="expense-legend">'+rows.join('')+'</div>'
     :'<div class="empty"><div class="emoji">🥧</div><strong>這段期間還沒有支出</strong><span>新增支出後，這裡會顯示類別圓餅圖。</span></div>';
   $('#insightsContent').innerHTML='<div class="insight-card"><div class="subtle">'+period+'支出類別</div><div class="insight-number">NT$ '+money(total/100)+'</div>'+chart+'</div>';
 }
